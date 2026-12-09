@@ -28,6 +28,7 @@ export const startSourceBuildInput = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("rebuild"),
     installId: z.string().min(1).max(64),
+    ref: refInput,
     costConfirmed: z.boolean(),
   }),
 ]);
