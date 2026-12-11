@@ -1,4 +1,4 @@
-import { Banner, Button, LayerDialog, Link, Text } from "@cloudflare/kumo";
+import { Banner, Button, Input, LayerDialog, Link, Text } from "@cloudflare/kumo";
 import { ArrowsClockwiseIcon, GitBranchIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { type FormEvent, useId, useState } from "react";
 import type { InstallDetail } from "../installs/installs.functions";
@@ -19,7 +19,7 @@ const mono = "font-mono text-[0.9em]";
  * The Overview section of an install whose code does not come from the catalog
  * (a repository, or a catalog app built from source): where it came from,
  * "Check for changes" (the newest commit of the branch or tag it follows),
- * and "Rebuild and update", which builds that commit for review; the review
+ * and "Rebuild and update", which builds a selected ref for review; the review
  * then starts the ordinary update. Appflare never does either on its own.
  */
 export function SourceChangesCard({
@@ -132,6 +132,7 @@ function RebuildDialog({
   const jobStarted = useJobStarted();
   const formId = useId();
   const [open, setOpen] = useState(false);
+  const [ref, setRef] = useState("");
   const [costConfirmed, setCostConfirmed] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -139,6 +140,7 @@ function RebuildDialog({
   function onOpenChange(next: boolean) {
     setOpen(next);
     if (next) {
+      setRef("");
       setCostConfirmed(false);
       setError(null);
     }
@@ -151,7 +153,7 @@ function RebuildDialog({
     setError(null);
     try {
       const { jobId } = await startSourceBuild({
-        data: { kind: "rebuild", installId: install.id, costConfirmed },
+        data: { kind: "rebuild", installId: install.id, ref, costConfirmed },
       });
       await jobStarted(jobId, "Rebuild started");
     } catch (err) {
@@ -177,12 +179,23 @@ function RebuildDialog({
       <LayerDialog.Content size="lg">
         <LayerDialog.Title>Rebuild {install.label}</LayerDialog.Title>
         <LayerDialog.Description>
-          Builds the newest commit of {install.source?.ref ?? "its branch"}
-          {target === null ? "" : ` (${target.slice(0, 12)} when you checked)`} for review. Nothing
-          changes until you review it and choose Update.
+          Builds a branch, tag or commit for review. The current release follows{" "}
+          {install.source?.ref ?? "the default branch"}
+          {target === null ? "" : ` (${target.slice(0, 12)} when you checked)`}. Choose Update after
+          reviewing the build to deploy it.
         </LayerDialog.Description>
         <LayerDialog.Body>
           <form id={formId} className="grid gap-5" onSubmit={onSubmit}>
+            <Input
+              label="Branch, tag or commit"
+              value={ref}
+              onChange={(event) => setRef(event.currentTarget.value)}
+              placeholder={install.source?.ref ?? "Default branch"}
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={200}
+              disabled={pending}
+            />
             <SourceBuildCostConfirmation
               checked={costConfirmed}
               onChange={setCostConfirmed}

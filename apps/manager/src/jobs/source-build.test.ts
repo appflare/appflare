@@ -23,6 +23,7 @@ import {
   readInstallAgain,
   sandboxBuildFiles,
 } from "../installs/install-again.server";
+import { startSourceBuildInput } from "../installs/source-build-input";
 import {
   checkSourceChangesCore,
   discardSourceBuildCore,
@@ -1316,14 +1317,20 @@ describe("checking for changes and rebuilding", () => {
     ).resolves.toMatchObject({ changed: false });
   });
 
-  it("rebuilds the newest commit for review, then updates through the update job", async () => {
+  it.each([undefined, "v1.0.0"])("updates the same install from ref %s", async (ref) => {
     const installed = await installFromRepository();
     const installId = installed.started.installId;
+    const expectedRef = ref ?? "main";
     const next = await repositoryBuild(NEWER, NEWER_VERSION);
     const rebuilt = await build({
       fixture: next,
-      remote: refsAt(NEWER),
-      request: { kind: "rebuild", installId, costConfirmed: true },
+      remote: refsAt(ref === undefined ? NEWER : COMMIT),
+      request: startSourceBuildInput.parse({
+        kind: "rebuild",
+        installId,
+        ref,
+        costConfirmed: true,
+      }),
       ids: () => "rebuild-1",
     });
     expect(rebuilt.error).toBeNull();
@@ -1331,11 +1338,12 @@ describe("checking for changes and rebuilding", () => {
       installId,
       purpose: "update",
       origin: "repository",
-      ref: "main",
+      ref: expectedRef,
       commit: NEWER,
       // A rebuild never replaces the objects of the version that runs.
       avoidVersions: [VERSION],
     });
+    expect(rebuilt.row).toMatchObject({ requested_ref: expectedRef, ref: expectedRef });
     expect(rebuilt.job).toMatchObject({ install_id: installId, status: "succeeded" });
 
     let params: UpdateJobParams | null = null;
@@ -1377,7 +1385,7 @@ describe("checking for changes and rebuilding", () => {
     expect(install).toMatchObject({
       status: "installed",
       origin: "repository",
-      source_ref: "main",
+      source_ref: expectedRef,
       pin_sha: NEWER,
       catalog_version: NEWER_VERSION,
     });

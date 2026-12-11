@@ -159,7 +159,7 @@ export type StartSourceBuildRequest =
       buildCommand?: BuildCommandChoice;
       costConfirmed: boolean;
     }
-  | { kind: "rebuild"; installId: string; costConfirmed: boolean };
+  | { kind: "rebuild"; installId: string; ref?: string; costConfirmed: boolean };
 
 /**
  * A repository's branches and tags, and the GitHub access token that read
@@ -334,7 +334,7 @@ async function planBuild(
     origin: install.origin,
     appSlug: install.origin === "source" ? installAppKey(install) : null,
     repo,
-    ref: install.source_ref,
+    ref: refOf(request.ref, install.source_ref),
     buildCommand: await lastBuildCommand(deps.db, install.id),
     ...(baseline === undefined ? {} : { baseline }),
     // The build request takes at most 16: the newest snapshots'.
@@ -360,7 +360,7 @@ function parseManifest(text: string | null): ArtifactManifest | null {
 /**
  * Starts a build for review: of a repository an admin named, of a catalog
  * app from source at another commit, or of an install that came from a
- * repository, at its branch's newest commit ("Rebuild and update"). The
+ * repository, at its current or a newly selected ref ("Rebuild and update"). The
  * ref is resolved first (so a missing branch, or a private repository no
  * GitHub access token can read, is refused before a container starts), and
  * the build is pinned to that commit, cloned with the token that read it.
