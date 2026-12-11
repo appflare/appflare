@@ -127,7 +127,10 @@ rebuild from source as below.
 The **Overview** tab of an app installed from a repository (or built from source) has a
 **Source** card. **Check for changes** reads the newest commit of the branch or tag it
 was built from and says whether it moved. **Rebuild and update** builds that commit for
-review, with the same build command as before. The review lists any secrets the new
+review, with the same build command as before. To move to another branch, tag or commit,
+for example a newer tag for an install pinned to a release tag, enter it under **Branch,
+tag or commit**; left empty, the rebuild follows the saved one, and after the update the
+install follows what you entered. The review lists any secrets the new
 build introduces and asks for them, and says when the new version cannot be checked on
 a preview first. **Update** then runs the ordinary update: a snapshot of the Worker and
 of each D1 database, the preview check, promotion, and a rollback to the previous build
